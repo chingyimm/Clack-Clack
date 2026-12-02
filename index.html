@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clack-Clack · 小猫桌宠预览</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    height: 100vh; overflow: hidden;
+    background: radial-gradient(circle at 50% 30%, #2a2c33 0%, #14151a 70%, #0b0c0f 100%);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #8b8f9a;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hint {
+    position: absolute; top: 8vh; width: 100%; text-align: center;
+    font-size: 14px; letter-spacing: 0.04em; line-height: 1.9;
+  }
+  .hint strong { color: #d8dae2; font-weight: 600; font-size: 17px; display: block; margin-bottom: 8px; }
+  .counter { color: #ffd94a; font-weight: 600; }
+  #cat {
+    width: min(46vw, 300px); margin-bottom: 4vh;
+    cursor: grab; transition: filter .15s;
+    filter: drop-shadow(0 18px 24px rgba(0,0,0,.55));
+  }
+  #cat:active { cursor: grabbing; }
+  .pressed #cat { transform: translateY(3px) scaleY(.97); }
+  #cat { transform-origin: 50% 100%; }
+  .tip {
+    position: absolute; bottom: 14px; font-size: 12px; color: #565a66;
+  }
+</style>
+</head>
+<body>
+  <div class="hint">
+    <strong>在键盘上随便敲几下</strong>
+    小猫会跟着一起"哒哒"打字 · 已敲 <span class="counter" id="count">0</span> 下
+  </div>
+  <img id="cat" src="assets/cat.png" alt="黑猫桌宠">
+  <div class="tip">双击猫咪可以听一声按键音 · 桌面版见 README</div>
+
+<script>
+const cat = document.getElementById('cat');
+const countEl = document.getElementById('count');
+let count = 0;
+
+/* 用 WebAudio 现场合成机械键盘"哒哒"声，不依赖音频文件 */
+let ac = null;
+function clack(pitch = 1) {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  const now = ac.currentTime;
+  const dur = 0.06;
+  const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const t = i / ac.sampleRate;
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-t * 140) * 0.7
+            + Math.sin(2 * Math.PI * 150 * pitch * t) * Math.exp(-t * 28) * 0.35;
+  }
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const g = ac.createGain(); g.gain.value = 0.55;
+  src.connect(g).connect(ac.destination);
+  src.start(now);
+}
+
+function jitter() {
+  cat.style.transition = 'none';
+  let n = 0;
+  const t = setInterval(() => {
+    cat.style.transform = `translateY(${[-3, -1, 2, 0][n % 4]}px)`;
+    if (++n > 8) {
+      clearInterval(t);
+      cat.style.transition = 'transform .2s';
+      cat.style.transform = 'translateY(0)';
+    }
+  }, 70);
+}
+
+function hit(forced) {
+  count++;
+  countEl.textContent = count;
+  clack(0.9 + Math.random() * 0.35);
+  jitter();
+}
+
+window.addEventListener('keydown', e => { if (!e.repeat) hit(); });
+cat.addEventListener('click', () => hit());
+cat.addEventListener('dblclick', () => { clack(1.2); });
+</script>
+</body>
+</html>

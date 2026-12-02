@@ -1,3 +1,6 @@
+# 运行时生成
+config.json
+
 # 系统与编辑器
 .DS_Store
 Thumbs.db
@@ -8,4 +11,6 @@ Thumbs.db
 node_modules/
 dist/
 build/
+__pycache__/
+*.pyc
 *.log
